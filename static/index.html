@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevTrack · 项目与技术更新进度追踪台</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('devtrack-theme');
+        document.documentElement.setAttribute('data-theme', t || 'dark');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">DT</div>
+      <div>
+        <h1>DevTrack <span>项目与技术更新进度追踪台</span></h1>
+        <p>把每日更新计划、设计决策与技术总结沉淀成可追溯的工程资产</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="badge" id="today-badge">—</span>
+      <span class="badge subtle" id="streak-badge">连续 0 天</span>
+      <button class="icon-btn" id="theme-btn" type="button" title="切换明暗主题">◐</button>
+      <a class="badge subtle" href="https://white01236.github.io/-white01236.github.io/" target="_blank" rel="noopener">个人主页 ↗</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">工作区导航</div>
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-tab="dashboard" type="button">◫ 总览仪表盘</button>
+        <button class="nav-item" data-tab="plans" type="button">☑ 每日更新计划</button>
+        <button class="nav-item" data-tab="logs" type="button">✎ 更新日志</button>
+        <button class="nav-item" data-tab="design" type="button">◈ 设计总结</button>
+        <button class="nav-item" data-tab="tech" type="button">⚙ 技术总结</button>
+        <button class="nav-item" data-tab="milestones" type="button">◆ 里程碑</button>
+        <button class="nav-item" data-tab="reports" type="button">▤ 报告与备份</button>
+      </nav>
+
+      <div class="sidebar-head">项目筛选</div>
+      <select id="project-filter" aria-label="项目筛选"></select>
+
+      <div class="sidebar-head">项目矩阵</div>
+      <div class="project-nav" id="project-nav"></div>
+
+      <div class="sidebar-note">
+        <strong>每日更新三步</strong>
+        <ol>
+          <li>「每日更新计划」生成当天任务</li>
+          <li>完成后填「更新日志」并勾选计划</li>
+          <li>把架构决策与踩坑写进「设计 / 技术总结」</li>
+        </ol>
+        <span>也可用 <code>python cli.py generate</code> 与 <code>report</code> 在命令行操作。</span>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <div id="error-bar" class="error-card" hidden></div>
+
+      <!-- 总览 -->
+      <section class="tab-panel active" data-panel="dashboard">
+        <div class="panel-head">
+          <h2>总览仪表盘</h2>
+          <p>一句话看清三个项目的今日完成率、连续更新节奏与知识沉淀量。</p>
+        </div>
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="card">
+          <div class="card-title"><h3>近 14 天更新活跃度</h3><span class="muted" id="activity-summary"></span></div>
+          <div class="activity-bars" id="activity-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h3>三项目进度</h3><span class="muted">按项目筛选可聚焦单个项目</span></div>
+          <div class="project-cards" id="project-cards"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title"><h3>今日待办</h3><button class="secondary-btn" data-tab-jump="plans" type="button">管理计划 →</button></div>
+            <div id="today-list" class="compact-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><h3>近期更新日志</h3><button class="secondary-btn" data-tab-jump="logs" type="button">全部日志 →</button></div>
+            <div id="recent-logs" class="compact-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><h3>待推进里程碑</h3><button class="secondary-btn" data-tab-jump="milestones" type="button">全部里程碑 →</button></div>
+          <div id="upcoming-ms" class="compact-list"></div>
+        </div>
+      </section>
+
+      <!-- 每日计划 -->
+      <section class="tab-panel" data-panel="plans">
+        <div class="panel-head">
+          <h2>每日更新计划</h2>
+          <p>按日期管理三个项目的当日任务；生成计划会自动继承上次未完成项，并按路线模板补充建议。</p>
+        </div>
+        <div class="card">
+          <div class="row-actions">
+            <label class="field-label" for="plan-date">计划日期</label>
+            <input id="plan-date" type="date" style="width:160px">
+            <button class="primary-btn" id="gen-plan-btn" type="button">生成当日计划</button>
+            <button class="secondary-btn" id="carry-plan-btn" type="button">仅继承未完成项</button>
+            <span class="muted" id="gen-result"></span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>新增计划</h3></div>
+          <form id="plan-form" class="form-grid">
+            <label>项目<select name="project_id" data-project-select></select></label>
+            <label>日期<input name="date" type="date" required></label>
+            <label>类别<select name="category">
+              <option value="code">code · 功能实现</option>
+              <option value="design">design · 设计决策</option>
+              <option value="test">test · 测试验证</option>
+              <option value="docs">docs · 文档总结</option>
+              <option value="review">review · 复盘优化</option>
+            </select></label>
+            <label>优先级<select name="priority">
+              <option value="high">high · 高</option>
+              <option value="medium" selected>medium · 中</option>
+              <option value="low">low · 低</option>
+            </select></label>
+            <label class="span-2">任务标题<input name="title" required placeholder="例：为判题器增加编译错误分类"></label>
+            <label class="span-2">预期产出<input name="expected" placeholder="例：常见错误映射到渐进提示，并有单测覆盖"></label>
+            <div class="span-2"><button class="primary-btn" type="submit">添加计划</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>计划清单</h3><span class="muted" id="plan-count"></span></div>
+          <div id="plan-list" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- 更新日志 -->
+      <section class="tab-panel" data-panel="logs">
+        <div class="panel-head">
+          <h2>每日更新日志</h2>
+          <p>记录实际完成内容、遇到的问题与解决方案；从「今日待办」可一键带入关联计划。</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>记录一次更新</h3></div>
+          <form id="log-form" class="form-grid">
+            <label>项目<select name="project_id" data-project-select></select></label>
+            <label>日期<input name="date" type="date" required></label>
+            <label>关联计划<select name="plan_id" id="log-plan-select"></select></label>
+            <label>耗时（分钟）<input name="minutes" type="number" min="0" max="1440" value="20"></label>
+            <label class="span-2">标题<input name="title" required placeholder="例：修复前端加载失败：API 契约统一"></label>
+            <label class="span-2">完成内容<textarea name="summary" rows="3" required placeholder="写清改了哪些文件、验证结果如何"></textarea></label>
+            <label>遇到问题<textarea name="problems" rows="2" placeholder="可选"></textarea></label>
+            <label>解决方案<textarea name="solution" rows="2" placeholder="可选"></textarea></label>
+            <label>提交哈希<input name="commit" placeholder="例：2e58253"></label>
+            <label>验证依据<input name="evidence" placeholder="测试文件 / 接口 / 链接"></label>
+            <div class="span-2"><button class="primary-btn" type="submit">保存日志</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>日志时间线</h3><span class="muted" id="log-count"></span></div>
+          <div id="log-list" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- 设计总结 -->
+      <section class="tab-panel" data-panel="design">
+        <div class="panel-head">
+          <h2>设计总结</h2>
+          <p>沉淀架构决策：做了什么选择、为什么这么选、放弃了什么，方便答辩与复盘时讲清设计取舍。</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>新增设计决策</h3></div>
+          <form id="design-form" class="form-grid">
+            <label>项目<select name="project_id" data-project-select></select></label>
+            <label>状态<select name="status">
+              <option value="已落地">已落地</option>
+              <option value="待验证">待验证</option>
+              <option value="规划中">规划中</option>
+              <option value="已废弃">已废弃</option>
+            </select></label>
+            <label class="span-2">标题<input name="title" required placeholder="例：C++ 原生内核与 NumPy 双后端透明切换"></label>
+            <label class="span-2">决策<textarea name="decision" rows="2" required placeholder="最终采用了什么方案"></textarea></label>
+            <label>设计理由<textarea name="rationale" rows="2"></textarea></label>
+            <label>权衡与代价<textarea name="tradeoff" rows="2"></textarea></label>
+            <label class="span-2">标签（逗号分隔）<input name="tags" placeholder="如：RAG, 混合检索, 拒答"></label>
+            <div class="span-2"><button class="primary-btn" type="submit">保存设计总结</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>设计决策清单</h3><span class="muted" id="design-count"></span></div>
+          <div id="design-list" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- 技术总结 -->
+      <section class="tab-panel" data-panel="tech">
+        <div class="panel-head">
+          <h2>技术总结</h2>
+          <p>记录技术要点、性能数据与踩坑修复；带验证方式的条目会自动汇入技术总结汇编。</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>新增技术要点</h3></div>
+          <form id="tech-form" class="form-grid">
+            <label>项目<select name="project_id" data-project-select></select></label>
+            <label>分类<input name="category" placeholder="如：性能优化 / 文档解析 / 部署运维"></label>
+            <label class="span-2">标题<input name="title" required placeholder="例：C++/NumPy 数值一致性要点"></label>
+            <label class="span-2">技术内容<textarea name="content" rows="3" required placeholder="原理、关键实现、参数与结论"></textarea></label>
+            <label class="span-2">验证方式<textarea name="verification" rows="2" placeholder="例：python -m unittest discover -s tests -v"></textarea></label>
+            <label>标签（逗号分隔）<input name="tags" placeholder="如：C++17, 数值一致性"></label>
+            <label class="check-label"><input name="verified" type="checkbox" checked> 已验证</label>
+            <div class="span-2"><button class="primary-btn" type="submit">保存技术总结</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>技术要点清单</h3><span class="muted" id="tech-count"></span></div>
+          <div id="tech-list" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- 里程碑 -->
+      <section class="tab-panel" data-panel="milestones">
+        <div class="panel-head">
+          <h2>里程碑与验收标准</h2>
+          <p>把阶段性目标拆成可验证的验收条件，避免「一直完善却说不清做到哪一步」。</p>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>新增里程碑</h3></div>
+          <form id="ms-form" class="form-grid">
+            <label>项目<select name="project_id" data-project-select></select></label>
+            <label>截止日期<input name="due" type="date"></label>
+            <label>状态<select name="status">
+              <option value="pending">pending · 待开始</option>
+              <option value="in_progress">in_progress · 进行中</option>
+              <option value="done">done · 已完成</option>
+            </select></label>
+            <label>标题<input name="title" required placeholder="例：判题沙箱隔离与提示映射"></label>
+            <label class="span-2">验收标准<textarea name="criteria" rows="2" placeholder="满足什么条件才算完成"></textarea></label>
+            <div class="span-2"><button class="primary-btn" type="submit">添加里程碑</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><h3>里程碑清单</h3><span class="muted" id="ms-count"></span></div>
+          <div id="ms-list" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- 报告 -->
+      <section class="tab-panel" data-panel="reports">
+        <div class="panel-head">
+          <h2>报告生成与数据备份</h2>
+          <p>一键输出日报、周报与「设计 + 技术总结汇编」，可直接用于复盘、简历素材或答辩准备。</p>
+        </div>
+        <div class="card">
+          <div class="row-actions">
+            <button class="primary-btn" data-report="daily" type="button">生成日报</button>
+            <button class="secondary-btn" data-report="weekly" type="button">生成周报</button>
+            <button class="secondary-btn" data-report="digest" type="button">设计技术总结汇编</button>
+            <span class="muted" id="report-info">选择上方任一类型生成 Markdown</span>
+          </div>
+          <div class="report-tools">
+            <button class="secondary-btn" id="copy-report" type="button">复制 Markdown</button>
+            <button class="secondary-btn" id="download-report" type="button">下载 .md</button>
+            <button class="secondary-btn" id="download-backup" type="button">导出全量 JSON 备份</button>
+            <label class="secondary-btn file-btn">导入 JSON 备份<input type="file" id="import-backup" accept="application/json,.json" hidden></label>
+          </div>
+          <textarea id="report-output" rows="22" class="report-output" placeholder="生成的 Markdown 报告显示在这里..."></textarea>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="app-footer">
+    <a href="https://white01236.github.io/-white01236.github.io/" target="_blank" rel="noopener">个人主页</a> ·
+    <a href="https://github.com/white01236/codeloom" target="_blank" rel="noopener">CodeLoom</a> ·
+    <a href="https://github.com/white01236/geokb" target="_blank" rel="noopener">GeoKB</a> ·
+    <a href="https://github.com/white01236/geotoolbox" target="_blank" rel="noopener">GeoPipe</a> ·
+    <a href="https://github.com/white01236/devtrack" target="_blank" rel="noopener">DevTrack 源码</a> ｜ 思考，行动和改变 · white01236
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

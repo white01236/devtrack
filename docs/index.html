@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevTrack · 项目与技术更新进度追踪台</title>
+  <meta name="description" content="white01236 的 DevTrack：每日更新计划、日志、设计决策、技术总结与里程碑追踪台，服务 CodeLoom / GeoKB / GeoPipe 三个项目。">
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <style>
+    :root { color-scheme: dark light; --bg:#0b0f17; --surface:#141c2b; --border:rgba(148,163,184,.2); --text:#e9eff8; --muted:#98a7be; --accent:#60a5fa; --green:#34d399; }
+    @media (prefers-color-scheme: light) { :root { --bg:#f8fafc; --surface:#fff; --border:rgba(15,23,42,.12); --text:#0f172a; --muted:#52627a; --accent:#2563eb; --green:#059669; } }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; line-height:1.7; }
+    a { color:inherit; text-decoration:none; }
+    .wrap { width:min(920px,calc(100% - 36px)); margin:auto; padding:36px 0 64px; }
+    .nav { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--muted); padding-bottom:22px; border-bottom:1px solid var(--border); }
+    .nav a:hover { color:var(--accent); }
+    .hero { padding:48px 0 30px; }
+    .kicker { font-size:12px; letter-spacing:.12em; font-weight:700; color:var(--green); text-transform:uppercase; }
+    h1 { font-size:clamp(28px,5vw,44px); letter-spacing:-.03em; margin:10px 0 12px; }
+    .lead { color:var(--muted); max-width:66ch; font-size:15px; }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:26px; }
+    .btn { display:inline-block; padding:10px 18px; border-radius:10px; font-size:14px; font-weight:600; border:1px solid var(--border); }
+    .btn-primary { background:var(--green); color:#06281c; border-color:transparent; }
+    .btn-primary:hover { filter:brightness(1.08); }
+    .btn:hover { border-color:var(--accent); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:34px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px 22px; }
+    h2 { font-size:14px; margin:0 0 12px; color:var(--accent); letter-spacing:.04em; }
+    ul { margin:0; padding-left:18px; color:var(--muted); font-size:13.5px; }
+    li + li { margin-top:8px; }
+    strong { color:var(--text); }
+    pre { margin:0; padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:auto; font-size:12.5px; color:var(--text); }
+    .note { margin-top:16px; font-size:12.5px; color:var(--muted); }
+    footer { margin-top:44px; padding-top:20px; border-top:1px solid var(--border); font-size:12.5px; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav" aria-label="站点导航">
+      <a href="https://white01236.github.io/-white01236.github.io/">← 返回个人主页</a>
+      <a href="https://github.com/white01236/devtrack">GitHub 源码</a>
+      <a href="https://github.com/white01236/codeloom">CodeLoom</a>
+      <a href="https://github.com/white01236/geokb">GeoKB</a>
+      <a href="https://github.com/white01236/geotoolbox">GeoPipe</a>
+    </nav>
+
+    <header class="hero">
+      <span class="kicker">Project 04 · 每日更新中</span>
+      <h1>DevTrack · 项目与技术更新进度追踪台</h1>
+      <p class="lead">为 CodeLoom / GeoKB / GeoPipe 的长期迭代而建：把每日更新计划、完成日志、架构决策、技术总结与里程碑沉淀为可统计、可导出的工程资产。</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/white01236/devtrack#readme" target="_blank" rel="noopener">查看 README 与运行说明 ↗</a>
+        <a class="btn" href="https://github.com/white01236/devtrack" target="_blank" rel="noopener">GitHub 源码 ↗</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>已落地功能</h2>
+        <ul>
+          <li><strong>每日更新计划</strong>：按日期管理三项目任务，自动继承上次未完成项并按路线模板补充建议（幂等生成）</li>
+          <li><strong>更新日志</strong>：记录完成内容、遇到问题、解决方案、耗时、提交哈希与验证依据，可关联计划项</li>
+          <li><strong>设计 / 技术总结</strong>：决策—理由—权衡三段式设计笔记，带验证方式的技术要点卡片</li>
+          <li><strong>仪表盘与报告</strong>：KPI、14 天活跃条、连续更新天数、里程碑，一键导出日报 / 周报 / 设计技术总结汇编与 JSON 备份</li>
+        </ul>
+      </section>
+      <section class="card">
+        <h2>技术栈与本地运行</h2>
+        <ul>
+          <li>Python 3.10+ 标准库 <code>http.server</code> · 原子 JSON 持久化 · 原生前端 · unittest</li>
+          <li>另提供 <code>cli.py</code> 命令行入口：<code>today</code> / <code>generate</code> / <code>plan</code> / <code>log</code> / <code>report</code></li>
+        </ul>
+        <pre style="margin-top:14px">git clone https://github.com/white01236/devtrack.git
+cd devtrack
+python server.py
+# 打开 http://127.0.0.1:8021</pre>
+      </section>
+    </div>
+
+    <p class="note">说明：本页为 GitHub Pages 静态项目门户；DevTrack 的完整交互工作台需本地运行 Python 服务（或后续发布的在线版）。首次启动会自动载入三个项目的真实进度基线与当日计划。</p>
+
+    <footer>
+      <span>© 2026 white01236 · 思考，行动和改变</span>
+      <a href="https://white01236.github.io/-white01236.github.io/">个人主页 ↑</a>
+    </footer>
+  </div>
+</body>
+</html>
